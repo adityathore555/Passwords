@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Password Generator</title>
+<style>
+  :root {
+    --bg: #0d1210;
+    --panel: #131a17;
+    --line: #23312b;
+    --text: #d8e6de;
+    --muted: #7f9488;
+    --accent: #4ee08a;
+    --accent-dim: #2b6b47;
+    --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 28px 28px;
+    background-position: -1px -1px;
+    color: var(--text);
+    font-family: var(--mono);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 480px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 28px;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.2), 0 20px 60px -20px rgba(0,0,0,0.6);
+  }
+
+  .prompt {
+    color: var(--accent);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    margin: 0 0 4px;
+  }
+
+  h1 {
+    font-size: 18px;
+    font-weight: 500;
+    margin: 0 0 20px;
+    color: var(--text);
+  }
+
+  .output {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #0a0f0d;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+  }
+
+  .output span {
+    flex: 1;
+    font-size: 16px;
+    letter-spacing: 0.02em;
+    word-break: break-all;
+    color: var(--accent);
+  }
+
+  .icon-btn {
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--muted);
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .icon-btn:hover { color: var(--accent); border-color: var(--accent-dim); }
+
+  .strength {
+    font-size: 11px;
+    color: var(--muted);
+    margin: -10px 0 20px;
+    letter-spacing: 0.04em;
+  }
+  .strength b { color: var(--accent); }
+
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    font-size: 13px;
+  }
+  .row label { color: var(--muted); }
+
+  input[type="range"] {
+    width: 60%;
+    accent-color: var(--accent);
+  }
+
+  .toggle-group {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .toggle-group button {
+    flex: 1;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    padding: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .toggle-group button.active {
+    color: var(--bg);
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    margin-bottom: 24px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .checks label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .checks input { accent-color: var(--accent); }
+
+  .generate {
+    width: 100%;
+    background: var(--accent);
+    color: #0a0f0d;
+    border: none;
+    padding: 12px;
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .generate:hover { background: #63e89c; }
+
+  .footer-note {
+    margin-top: 16px;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <p class="prompt">~/security $</p>
+  <h1>generate --password</h1>
+
+  <div class="output">
+    <span id="passwordOut">Click generate</span>
+    <button class="icon-btn" id="copyBtn" title="Copy">⧉</button>
+  </div>
+  <div class="strength" id="strengthLabel">Strength: <b>—</b></div>
+
+  <div class="toggle-group">
+    <button id="modeRandom" class="active">Random</button>
+    <button id="modePassphrase">Passphrase</button>
+  </div>
+
+  <div class="row" id="lengthRow">
+    <label for="lengthSlider">length: <span id="lengthValue">16</span></label>
+    <input type="range" id="lengthSlider" min="8" max="32" value="16">
+  </div>
+
+  <div class="row" id="wordsRow" style="display:none;">
+    <label for="wordsSlider">words: <span id="wordsValue">4</span></label>
+    <input type="range" id="wordsSlider" min="3" max="8" value="4">
+  </div>
+
+  <div class="checks" id="randomChecks">
+    <label><input type="checkbox" id="chkUpper" checked> A-Z</label>
+    <label><input type="checkbox" id="chkLower" checked> a-z</label>
+    <label><input type="checkbox" id="chkDigits" checked> 0-9</label>
+    <label><input type="checkbox" id="chkSymbols" checked> symbols</label>
+  </div>
+
+  <button class="generate" id="generateBtn">GENERATE</button>
+
+  <p class="footer-note">Generated locally in your browser. Nothing is sent anywhere.</p>
+</div>
+
+<script>
+  const WORDLIST = ["correct","horse","battery","staple","velvet","tunnel","mango",
+    "bicycle","cloud","pepper","granite","willow","canyon","ember","harbor","lantern",
+    "meadow","orbit","quartz","ripple","summit","thistle","umbra","violet","whisper",
+    "yonder","zephyr","amber","birch","coral","delta","fjord","glacier","haven"];
+
+  const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const LOWER = "abcdefghijklmnopqrstuvwxyz";
+  const DIGITS = "0123456789";
+  const SYMBOLS = "!@#$%^&*()-_=+[]{}";
+
+  let mode = "random";
+
+  const lengthSlider = document.getElementById("lengthSlider");
+  const lengthValue = document.getElementById("lengthValue");
+  const wordsSlider = document.getElementById("wordsSlider");
+  const wordsValue = document.getElementById("wordsValue");
+  const passwordOut = document.getElementById("passwordOut");
+  const strengthLabel = document.getElementById("strengthLabel");
+
+  function secureRandomInt(max) {
+    const arr = new Uint32Array(1);
+    crypto.getRandomValues(arr);
+    return arr[0] % max;
+  }
+
+  function secureChoice(str) {
+    return str[secureRandomInt(str.length)];
+  }
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = secureRandomInt(i + 1);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function generateRandomPassword(length, useUpper, useLower, useDigits, useSymbols) {
+    let alphabet = "";
+    const required = [];
+    if (useUpper) { alphabet += UPPER; required.push(secureChoice(UPPER)); }
+    if (useLower) { alphabet += LOWER; required.push(secureChoice(LOWER)); }
+    if (useDigits) { alphabet += DIGITS; required.push(secureChoice(DIGITS)); }
+    if (useSymbols) { alphabet += SYMBOLS; required.push(secureChoice(SYMBOLS)); }
+    if (!alphabet) { alphabet = LOWER; required.push(secureChoice(LOWER)); }
+
+    const chars = [...required];
+    while (chars.length < length) chars.push(secureChoice(alphabet));
+    return shuffle(chars).slice(0, length).join("");
+  }
+
+  function generatePassphrase(numWords) {
+    const words = [];
+    for (let i = 0; i < numWords; i++) {
+      const w = secureChoice(WORDLIST);
+      words.push(w[0].toUpperCase() + w.slice(1));
+    }
+    return words.join("-") + "-" + (secureRandomInt(90) + 10);
+  }
+
+  function estimateStrength(pw) {
+    let poolSize = 0;
+    if (/[a-z]/.test(pw)) poolSize += 26;
+    if (/[A-Z]/.test(pw)) poolSize += 26;
+    if (/[0-9]/.test(pw)) poolSize += 10;
+    if (/[^a-zA-Z0-9]/.test(pw)) poolSize += SYMBOLS.length;
+    const entropy = pw.length * Math.log2(poolSize || 2);
+    if (entropy < 40) return "Weak";
+    if (entropy < 60) return "Okay";
+    if (entropy < 80) return "Strong";
+    return "Excellent";
+  }
+
+  function render() {
+    let pw;
+    if (mode === "random") {
+      pw = generateRandomPassword(
+        parseInt(lengthSlider.value, 10),
+        document.getElementById("chkUpper").checked,
+        document.getElementById("chkLower").checked,
+        document.getElementById("chkDigits").checked,
+        document.getElementById("chkSymbols").checked
+      );
+    } else {
+      pw = generatePassphrase(parseInt(wordsSlider.value, 10));
+    }
+    passwordOut.textContent = pw;
+    strengthLabel.innerHTML = `Strength: <b>${estimateStrength(pw)}</b>`;
+  }
+
+  document.getElementById("generateBtn").addEventListener("click", render);
+
+  document.getElementById("modeRandom").addEventListener("click", () => {
+    mode = "random";
+    document.getElementById("modeRandom").classList.add("active");
+    document.getElementById("modePassphrase").classList.remove("active");
+    document.getElementById("lengthRow").style.display = "flex";
+    document.getElementById("randomChecks").style.display = "flex";
+    document.getElementById("wordsRow").style.display = "none";
+    render();
+  });
+
+  document.getElementById("modePassphrase").addEventListener("click", () => {
+    mode = "passphrase";
+    document.getElementById("modePassphrase").classList.add("active");
+    document.getElementById("modeRandom").classList.remove("active");
+    document.getElementById("wordsRow").style.display = "flex";
+    document.getElementById("lengthRow").style.display = "none";
+    document.getElementById("randomChecks").style.display = "none";
+    render();
+  });
+
+  lengthSlider.addEventListener("input", () => {
+    lengthValue.textContent = lengthSlider.value;
+    render();
+  });
+  wordsSlider.addEventListener("input", () => {
+    wordsValue.textContent = wordsSlider.value;
+    render();
+  });
+  document.querySelectorAll(".checks input").forEach(chk => chk.addEventListener("change", render));
+
+  document.getElementById("copyBtn").addEventListener("click", () => {
+    navigator.clipboard.writeText(passwordOut.textContent);
+    const btn = document.getElementById("copyBtn");
+    btn.textContent = "✓";
+    setTimeout(() => btn.textContent = "⧉", 1000);
+  });
+
+  render();
+</script>
+
+</body>
+</html>
